@@ -24,15 +24,20 @@ the new way:
 1. In `../needful/bin/build-macos`, point the feed at the bucket:
    `SUFeedURL` = `https://pkgs.lape.dev/macos/needful/appcast.xml`. Copies that
    update to this build follow the new feed from then on.
-2. Release from Needful as today (`bin/release-arch --publish`,
-   `bin/release-flatpak --publish`, `bin/release-macos --publish`). Old copies on the Mac
-   get the build that points to the new feed. The GitHub release now has the
-   package and the dmg.
-3. Add the Flatpak bundle to the release, since `bin/release-flatpak` doesn't upload
-   one: `bin/flatpak` writes `build/needful.flatpak` from the checkout, so run it on
-   the tagged commit, then run `gh release upload v<version> build/needful.flatpak`.
-4. From here: `omarepo publish v<version> --push` in this checkout on the Linux box and again on
-   the Mac. Or run the deployment's Publish workflow.
+2. Build as today. `bin/release-arch` leaves the package in
+   `build/release-assets/v<version>/`, `bin/flatpak` writes `build/needful.flatpak`
+   (run it on the tagged commit), and `bin/build-macos` makes the dmg.
+3. Publish those files, on the Linux box:
+
+   ```sh
+   omarepo publish build/release-assets/v<version>/lape-needful-*.pkg.tar.zst build/needful.flatpak --push
+   ```
+
+   and on the Mac, with the notarized dmg:
+   `omarepo publish <path>/Needful-<version>.dmg --push`.
+4. For machines still on the old channels until step 3 below, also publish the old
+   way (`bin/release-arch --publish`, `bin/release-macos --publish`). Old copies on
+   the Mac then get the build that points to the new feed.
 
 ## 3. Point the old channels at the new ones
 
@@ -53,15 +58,13 @@ the new way:
   notes.
 - **macOS** needs nothing more after step 2.
 
-After that, Needful's `bin/release-*` scripts and gh-pages can go, and
-`templates/app-release.yml` can replace them: it builds on your runners,
-puts the files on the release, and asks the deployment to publish them. For Needful's build steps:
+After that, Needful's `bin/release-*` scripts and gh-pages can go. A release is
+then: build, and `omarepo publish <files> --push`. The build steps to keep:
 
-- **Arch**: what `bin/release-arch` does up to `extra-x86_64-build`. Export the tag with
-  `git archive`, fill in `_tarball` and `_sha256`, and build in the chroot. Upload the package
-  unsigned, because omarepo signs it.
-- **Flatpak**: what `bin/release-flatpak` does up to `flatpak-builder`, including the
-  metainfo release entry. Then `flatpak build-bundle` instead of `build-commit-from`.
+- **Arch**: what `bin/release-arch` does up to `extra-x86_64-build`: export the tag with
+  `git archive`, fill in `_tarball` and `_sha256`, and build in the chroot. The package
+  can go unsigned, because omarepo signs it.
+- **Flatpak**: `bin/flatpak`, with the metainfo release entry from `bin/release-flatpak`.
 - **macOS**: `bin/build-macos` with a Developer ID identity, then notarize and staple.
   Notarization needs the hardened runtime, which the script leaves off today because
   library validation refuses frameworks signed without a team. A Developer ID
