@@ -14,7 +14,9 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 BUILD="$ROOT/build"
 IDENTITY="${NEEDFUL_CODESIGN_IDENTITY:--}"
-PAGES_URL="${NEEDFUL_PAGES_URL:-https://kjlape.github.io/needful}"
+# Where installed copies look for updates: the feed omarepo publishes for
+# the pkgs.lape.dev deployment (docs/moving-to-omarepo.md).
+FEED_URL="${NEEDFUL_FEED_URL:-https://pkgs.lape.dev/macos/needful/appcast.xml}"
 KEY_FILE="$ROOT/macos/sparkle-public-key"
 SPARKLE_VERSION=2.10.1
 SPARKLE_SHA256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
@@ -91,7 +93,7 @@ set_plist CFBundleShortVersionString string "$VERSION"
 set_plist CFBundleVersion string "$VERSION"
 
 if [ "$SPARKLE" = 1 ]; then
-    set_plist SUFeedURL string "$PAGES_URL/appcast.xml"
+    set_plist SUFeedURL string "$FEED_URL"
     set_plist SUPublicEDKey string "$PUBLIC_KEY"
     # Checks daily without first asking whether to; installing still asks.
     set_plist SUEnableAutomaticChecks bool true

@@ -1,0 +1,2 @@
+- Updates for the Mac app now come from pkgs.lape.dev. Copies that install this build follow the new feed from then on, with nothing to reinstall.
+- On Arch, the package is now called `lape-needful`, so it can't be confused with other packages of the same name. Needful replaces the old `needful` package when you update.
