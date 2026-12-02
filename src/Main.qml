@@ -117,6 +117,8 @@ ApplicationWindow {
         const d = detailFits ? detailLoader.item : detailDrawer.opened ? detailSheetLoader.item : null
         if (hasSelection && d) d.addStep()
     }
+    // A tap on a row picks it, and on a narrow window opens its details.
+    function pickRow(i) { selectIndex(i); if (!detailFits && shown) detailDrawer.open() }
     // Shift+L: a note on the selected task's coming time, or in History on
     // the time picked; anything else is a note on the context.
     function noteOnSelected() {
@@ -434,7 +436,7 @@ ApplicationWindow {
                                 TaskRow {
                                     task: row.modelData
                                     current: row.index === list.currentIndex
-                                    onPicked: win.selectIndex(row.index)
+                                    onPicked: win.pickRow(row.index)
                                     onCompleteRequested: { win.selectIndex(row.index); win.completeSelected() }
                                     onTodayRequested: backend.toggleToday(row.modelData.id)
                                     onSnoozeRequested: { win.selectIndex(row.index); win.snoozeSelected() }
@@ -446,7 +448,7 @@ ApplicationWindow {
                                 LogRow {
                                     entry: row.modelData
                                     current: row.index === list.currentIndex
-                                    onPicked: win.selectIndex(row.index)
+                                    onPicked: win.pickRow(row.index)
                                 }
                             }
                             Component {
@@ -454,7 +456,7 @@ ApplicationWindow {
                                 CompletionRow {
                                     entry: row.modelData
                                     current: row.index === list.currentIndex
-                                    onPicked: win.selectIndex(row.index)
+                                    onPicked: win.pickRow(row.index)
                                 }
                             }
                         }
