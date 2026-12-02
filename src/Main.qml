@@ -113,7 +113,7 @@ ApplicationWindow {
         if (next)
             backend.checkStep(selectedId, next.id, true)
     }
-    function addStepSelected() { if (hasSelection && detail.visible) detail.addStep() }
+    function addStepSelected() { if (hasSelection && detailLoader.visible) detailLoader.item.addStep() }
     // Shift+L: a note on the selected task's coming time, or in History on
     // the time picked; anything else is a note on the context.
     function noteOnSelected() {
@@ -206,6 +206,31 @@ ApplicationWindow {
             onRemoveContext: c => confirm.ask(
                 qsTr("Delete the context “%1”? Its tasks and history move up to its parent.").arg(c.name),
                 qsTr("Delete"), () => backend.removeContext(c.id))
+        }
+    }
+
+    // One task-detail pane, shown beside the list or, in a narrow window, in
+    // a drawer.
+    Component {
+        id: detailComponent
+        TaskDetail {
+            task: win.selected
+            // The pane's buttons act on the task it shows, in History too.
+            onCompleteRequested: completeDialog.openFor(win.selected)
+            onTodayRequested: backend.toggleToday(win.selected.id)
+            onSnoozeRequested: snoozeDialog.openFor(win.selected)
+            onSkipRequested: completeDialog.openFor(win.selected, true)
+            onEditRequested: editor.openFor(win.selected)
+            onDeleteRequested: {
+                const t = win.selected
+                confirm.ask(qsTr("Delete “%1”? What you've done stays in the history.").arg(t.title),
+                            qsTr("Delete"), () => backend.removeTask(t.id))
+            }
+            onStepsLeft: list.forceActiveFocus()
+            onRemoveNote: id => win.removeNote(id)
+            onNoteOnTime: entry => logDialog.openOn(entry)
+            onRemoveCompletion: id => confirm.ask(qsTr("Remove this entry from the history?"),
+                                                 qsTr("Remove"), () => backend.removeCompletion(id))
         }
     }
 
@@ -458,31 +483,15 @@ ApplicationWindow {
                 }
             }
 
-            Rectangle { Layout.fillHeight: true; width: 1; color: "#222228"; visible: detail.visible }
+            Rectangle { Layout.fillHeight: true; width: 1; color: "#222228"; visible: detailLoader.visible }
 
-            TaskDetail {
-                id: detail
+            Loader {
+                id: detailLoader
                 Layout.preferredWidth: win.compact ? 280 : win.width < 1100 ? 300 : 360
                 Layout.fillHeight: true
-                // A very narrow window gives the list the room; Enter still edits.
+                active: win.detailFits
                 visible: win.shown && win.detailFits
-                task: win.selected
-                // The pane's buttons act on the task it shows, in History too.
-                onCompleteRequested: completeDialog.openFor(win.selected)
-                onTodayRequested: backend.toggleToday(win.selected.id)
-                onSnoozeRequested: snoozeDialog.openFor(win.selected)
-                onSkipRequested: completeDialog.openFor(win.selected, true)
-                onEditRequested: editor.openFor(win.selected)
-                onDeleteRequested: {
-                    const t = win.selected
-                    confirm.ask(qsTr("Delete “%1”? What you've done stays in the history.").arg(t.title),
-                                qsTr("Delete"), () => backend.removeTask(t.id))
-                }
-                onStepsLeft: list.forceActiveFocus()
-                onRemoveNote: id => win.removeNote(id)
-                onNoteOnTime: entry => logDialog.openOn(entry)
-                onRemoveCompletion: id => confirm.ask(qsTr("Remove this entry from the history?"),
-                                                     qsTr("Remove"), () => backend.removeCompletion(id))
+                sourceComponent: detailComponent
             }
         }
 
