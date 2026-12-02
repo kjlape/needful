@@ -114,8 +114,16 @@ ApplicationWindow {
             backend.checkStep(selectedId, next.id, true)
     }
     function addStepSelected() {
-        const d = detailFits ? detailLoader.item : detailDrawer.opened ? detailSheetLoader.item : null
+        const d = (detailFits || detailDrawer.opened) ? detailLoader.item : null
         if (hasSelection && d) d.addStep()
+    }
+    // The detail pane is one instance, moved between the slot beside the list
+    // and the drawer, so text typed in it survives the layout change.
+    function placeDetail() {
+        if (detailFits)
+            detailLoader.parent = detailSlot
+        else if (detailDrawer.contentItem)
+            detailLoader.parent = detailDrawer.contentItem
     }
     // A tap on a row picks it, and on a narrow window opens its details.
     function pickRow(i) { selectIndex(i); if (!detailFits && shown) detailDrawer.open() }
@@ -268,14 +276,6 @@ ApplicationWindow {
         padding: 0
         Material.roundedScale: Material.NotRounded
         Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
-        Loader {
-            id: detailSheetLoader
-            anchors.fill: parent
-            LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
-            LayoutMirroring.childrenInherit: true
-            active: !win.detailFits
-            sourceComponent: detailComponent
-        }
     }
     // Picking a list, context, or universe is the drawer's job done, and a
     // dialog it opens shouldn't sit over it.
@@ -286,8 +286,13 @@ ApplicationWindow {
     }
     onDialogOpenChanged: if (dialogOpen) drawer.close()
     onCompactChanged: if (!compact) drawer.close()
-    onDetailFitsChanged: if (detailFits) detailDrawer.close()
+    onDetailFitsChanged: {
+        if (detailFits)
+            detailDrawer.close()
+        placeDetail()
+    }
     onShownChanged: if (!shown) detailDrawer.close()
+    Component.onCompleted: placeDetail()
 
     // Right-to-left languages mirror the window; the Translator sets the
     // application's layout direction.
@@ -511,15 +516,23 @@ ApplicationWindow {
                 }
             }
 
-            Rectangle { Layout.fillHeight: true; width: 1; color: "#222228"; visible: detailLoader.visible }
+            Rectangle { Layout.fillHeight: true; width: 1; color: "#222228"; visible: win.shown && win.detailFits }
 
-            Loader {
-                id: detailLoader
+            Item {
+                id: detailSlot
                 Layout.preferredWidth: win.compact ? 280 : win.width < 1100 ? 300 : 360
                 Layout.fillHeight: true
-                active: win.detailFits
                 visible: win.shown && win.detailFits
-                sourceComponent: detailComponent
+
+                Loader {
+                    id: detailLoader
+                    anchors.fill: parent
+                    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+                    LayoutMirroring.childrenInherit: true
+                    active: true
+                    visible: detailFits ? win.shown : true
+                    sourceComponent: detailComponent
+                }
             }
         }
 
