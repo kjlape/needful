@@ -239,7 +239,13 @@ ApplicationWindow {
                 confirm.ask(qsTr("Delete “%1”? What you've done stays in the history.").arg(t.title),
                             qsTr("Delete"), () => backend.removeTask(t.id))
             }
-            onStepsLeft: list.forceActiveFocus()
+            // Escape from a step or note field: in a narrow window it closes
+            // the drawer, and in both layouts the list takes the keys back.
+            onStepsLeft: {
+                if (!win.detailFits)
+                    detailDrawer.close()
+                list.forceActiveFocus()
+            }
             onRemoveNote: id => win.removeNote(id)
             onNoteOnTime: entry => logDialog.openOn(entry)
             onRemoveCompletion: id => confirm.ask(qsTr("Remove this entry from the history?"),
