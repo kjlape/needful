@@ -113,7 +113,10 @@ ApplicationWindow {
         if (next)
             backend.checkStep(selectedId, next.id, true)
     }
-    function addStepSelected() { if (hasSelection && detailLoader.visible) detailLoader.item.addStep() }
+    function addStepSelected() {
+        const d = detailFits ? detailLoader.item : detailDrawer.opened ? detailSheetLoader.item : null
+        if (hasSelection && d) d.addStep()
+    }
     // Shift+L: a note on the selected task's coming time, or in History on
     // the time picked; anything else is a note on the context.
     function noteOnSelected() {
@@ -251,6 +254,27 @@ ApplicationWindow {
             sourceComponent: sidebarComponent
         }
     }
+    // Below 620px the detail pane has no room beside the list, so a tap opens
+    // it from the right edge as a drawer instead.
+    Drawer {
+        id: detailDrawer
+        edge: Qt.application.layoutDirection === Qt.RightToLeft ? Qt.LeftEdge : Qt.RightEdge
+        width: Math.min(360, win.width - 56)
+        height: win.height
+        interactive: !win.detailFits && win.shown
+        focus: true
+        padding: 0
+        Material.roundedScale: Material.NotRounded
+        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
+        Loader {
+            id: detailSheetLoader
+            anchors.fill: parent
+            LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+            LayoutMirroring.childrenInherit: true
+            active: !win.detailFits
+            sourceComponent: detailComponent
+        }
+    }
     // Picking a list, context, or universe is the drawer's job done, and a
     // dialog it opens shouldn't sit over it.
     Connections {
@@ -260,6 +284,8 @@ ApplicationWindow {
     }
     onDialogOpenChanged: if (dialogOpen) drawer.close()
     onCompactChanged: if (!compact) drawer.close()
+    onDetailFitsChanged: if (detailFits) detailDrawer.close()
+    onShownChanged: if (!shown) detailDrawer.close()
 
     // Right-to-left languages mirror the window; the Translator sets the
     // application's layout direction.
