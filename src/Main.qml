@@ -192,9 +192,15 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.Redo, "Ctrl+Shift+Z"]; enabled: !win.dialogOpen; context: Qt.ApplicationShortcut; onActivated: backend.redo() }
     Shortcut {
         sequence: "Escape"
-        enabled: !win.dialogOpen && (search.activeFocus || backend.search !== "")
+        // The open detail drawer takes Escape before the search box does, so a
+        // narrow window can always close it even while a search term is set.
+        enabled: !win.dialogOpen && (detailDrawer.opened || search.activeFocus || backend.search !== "")
         context: Qt.ApplicationShortcut
-        onActivated: { search.text = ""; list.forceActiveFocus() }
+        onActivated: {
+            if (detailDrawer.opened)
+                detailDrawer.close()
+            else { search.text = ""; list.forceActiveFocus() }
+        }
     }
 
     // One sidebar, shown beside the list or, in a narrow window, in a drawer.
